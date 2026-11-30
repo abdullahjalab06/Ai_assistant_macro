@@ -21,3 +21,5 @@ moonshine-voice
 edge_tts
  elevenlabs
 pygame
+httpx
+npm install @anam-ai/js-sdk

@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Macro AI Assistant</title>
+
+    <style>
+    
+        body {
+            margin: 0;
+            background-color: #111;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 30px;
+        }
+
+        #avatar-container {
+            width: 80%;
+            max-width: 1000px;
+            margin: 30px auto;
+            background-color: #222;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        #avatar-video {
+            width: 100%;
+            display: block;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<
+<body>
+
+    <h1>مرحباً بك في مساعد ماكرو الذكي</h1>
+
+    <div id="avatar-container">
+        <video id="avatar-video" autoplay playsinline></video>
+    </div>
+
+    <button id="start-avatar">ابدأ المحادثة</button>
+
+    <p id="status">اضغط لبدء الاتصال</p>
+
+    <script type="module" src="/static/js/script.js"></script>
+
+</body>
+
+</html>
