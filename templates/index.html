@@ -6,7 +6,7 @@
 <style>
 /* ====== تصميمك: غيّر من هون ====== */
 :root{
-  --bg: #0f4c3a;                                   /* لون الخلفية */
+  --bg: #0b1020;                                   /* لون الخلفية */
   --bg-image: none;                                /* أو صورة: url("/static/background.jpg") */
   --text: #ffffff;
   --accent: #e3b85b;                               /* لون الزر وكلمة "أسمعك" */
@@ -64,7 +64,7 @@ const api = async (path, options = {}) => {
   return r;
 };
 
-let client = null, handled = new Set(), turn = 0, idleTimer;
+let client = null, chat = [], handled = new Set(), turn = 0, idleTimer;
 const state = t => $("state").textContent = t;
 const keepAlive = () => { clearTimeout(idleTimer); if (client) idleTimer = setTimeout(() => stop(), IDLE_MS); };
 
@@ -94,8 +94,9 @@ async function answer(question) {
   const c = client, mine = ++turn, current = () => c === client && mine === turn;
   $("q").textContent = question; $("a").textContent = ""; state("أفكر"); keepAlive();
   try {
-    const { answer: text } = await (await api("/ask-text", { method: "POST", body: JSON.stringify({ question }) })).json();
+    const { answer: text } = await (await api("/ask-text", { method: "POST", body: JSON.stringify({ question, history: chat.slice(-8) }) })).json();
     if (!current()) return;             // الزائر سأل سؤال جديد، فتجاهل القديم
+    chat.push({ role: "user", content: question }, { role: "assistant", content: text });
     $("a").textContent = text; state("تفضل، أسمعك"); keepAlive();
     await c.talk(text);
   } catch (e) {
@@ -105,7 +106,7 @@ async function answer(question) {
 }
 
 async function stop(close = true) {       // بتنمسح المحادثة حتى ما يشوفها الزائر اللي بعده
-  const old = client; client = null; turn++; handled.clear(); clearTimeout(idleTimer);
+  const old = client; client = null; turn++; chat = []; handled.clear(); clearTimeout(idleTimer);
   document.body.className = ""; $("q").textContent = $("a").textContent = ""; state("");
   if (close && old) await old.stopStreaming().catch(console.error);
 }

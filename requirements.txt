@@ -1,25 +1,13 @@
 fastapi
 uvicorn
+jinja2
+httpx
+python-dotenv
 sqlalchemy
 psycopg2-binary
-jinja2
-python-dotenv
-google-genai
-pypdf
-gTTS
-openai-whisper
-faster-whisper
-psycopg[binary]
-python-docx
-openpyxl
-SpeechRecognition
-pyaudio
-langchain-text-splitters
-chromadb
 pgvector
-moonshine-voice
-edge_tts
- elevenlabs
-pygame
-httpx
-npm install @anam-ai/js-sdk
+google-genai
+langchain-text-splitters
+pypdf
+python-docx>=1.1
+openpyxl

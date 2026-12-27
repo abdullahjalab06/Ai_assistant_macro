@@ -1,5 +1,5 @@
-from database import Companies
-from database import Session
+from db.database import Companies
+from db.database import Session
 from sqlalchemy import update
 
 
@@ -59,17 +59,18 @@ def get_company_by_code(company_code):
     session.close()
 
     return company
-company = get_company_by_code("COMP-0158BB7F")
+if __name__ == "__main__":
+    company = get_company_by_code("COMP-0158BB7F")
 
-if company:
-    print(f"ID: {company.id}")
-    print(f"Name: {company.name}")
-    print(f"Business Type: {company.business_type}")
-    print(f"Email: {company.email}")
-    print(f"Phone: {company.contactnumber}")
+    if company:
+        print(f"ID: {company.id}")
+        print(f"Name: {company.name}")
+        print(f"Business Type: {company.business_type}")
+        print(f"Email: {company.email}")
+        print(f"Phone: {company.contactnumber}")
 
-else:
-    print("Company not found")
+    else:
+        print("Company not found")
 
 
 def update_company(company_id):
@@ -87,5 +88,5 @@ def update_company(company_id):
         print("Company not found.")
 
     session.close()
-update_company(4)
+#update_company(4)
 

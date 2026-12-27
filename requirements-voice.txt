@@ -1,0 +1,6 @@
+# Only for the old local voice mode: python -m voice.main
+openai-whisper
+SpeechRecognition
+pyaudio
+edge_tts
+pygame

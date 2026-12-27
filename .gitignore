@@ -1,6 +1,7 @@
 # Secrets
 .env
 .env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -20,3 +21,10 @@ chroma_db/
 # Temporary audio
 output.mp3
 temp.wav
+
+# Uploaded company files
+uploads/*
+!uploads/.gitkeep
+
+# Node
+node_modules/

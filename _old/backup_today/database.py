@@ -1,11 +1,14 @@
+import os
+from dotenv import load_dotenv
 from sqlalchemy import Column, Integer, String, create_engine, Sequence, ForeignKey, DateTime, Text
 from sqlalchemy.orm import sessionmaker, declarative_base, relationship
 from companycodegeneretor import generate_company_code
 from datetime import datetime
 from pgvector.sqlalchemy import Vector
 
-DATA_BASE_URL =("postgresql://postgres:abdullah123@localhost:5432/ai_assistant")
+load_dotenv()
 
+DATA_BASE_URL = os.getenv("DATABASE_URL")
 engine =create_engine(DATA_BASE_URL)
 Session = sessionmaker(bind=engine)
 session = Session()
@@ -19,7 +22,7 @@ class Companies(base):
     business_type = Column(String(50))
     email = Column(String)
     contactnumber = Column(String(20))
-    companycode = Column(String(20), unique=True, default=generate_company_code())
+    companycode = Column(String(20), unique=True, default=generate_company_code)
     registerd_at = Column(
         DateTime,
         default=datetime.now
@@ -49,6 +52,14 @@ class CompaniesData(base):
         DateTime,
         default=datetime.now
     )
+class Chunk(base):
 
+    __tablename__ = "chunks"
+
+    id = Column(Integer, primary_key=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), index=True)
+    file_id = Column(Integer, ForeignKey("companies_data.id", ondelete="CASCADE"))
+    content = Column(Text)
+    embedding = Column(Vector(3072))
 base.metadata.create_all(engine)
 session.commit()

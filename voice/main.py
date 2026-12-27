@@ -1,6 +1,6 @@
-from stt import Speech_to_text
-from llm import ask_ai
-from tts import Text_To_Speech
+from voice.stt import Speech_to_text
+from rag.llm import ask_ai
+from voice.tts import Text_To_Speech
 import time
 
 

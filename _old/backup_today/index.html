@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موظف الاستقبال</title>
+<style>
+/* ====== تصميمك: غيّر من هون ====== */
+:root{
+  --bg: #0f4c3a;                                   /* لون الخلفية */
+  --bg-image: none;                                /* أو صورة: url("/static/background.jpg") */
+  --text: #ffffff;
+  --accent: #e3b85b;                               /* لون الزر وكلمة "أسمعك" */
+  --avatar-height: 100vh;                          /* صغّرها مثلاً 80vh: الصورة بتصير أوضح */
+  --logo-height: 9vh;
+}
+/* ================================= */
+*{box-sizing:border-box;margin:0}
+body{height:100vh;overflow:hidden;position:relative;color:var(--text);
+ background:var(--bg-image) center/cover no-repeat var(--bg);
+ font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif}
+video{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+canvas{position:absolute;inset:auto 0 0;width:100%;height:var(--avatar-height);
+ object-fit:contain;object-position:center bottom;opacity:0;transition:opacity .4s}
+.live canvas{opacity:1}
+header{position:absolute;inset:3vh 0 auto;display:grid;place-items:center;z-index:1}
+header img{height:var(--logo-height);max-width:60vw;object-fit:contain}header b{font-size:max(4vmin,28px)}
+@media(orientation:landscape){header{inset:4vh 3vw auto;place-items:center start}header img{max-width:22vw}}  /* بالعرض: الشعار بالزاوية */
+#start{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:1;border:0;border-radius:2vmin;
+ padding:3.5vmin 6vmin;font:inherit;font-size:max(4.5vmin,28px);font-weight:700;background:var(--accent);color:#10201c;cursor:pointer}
+#start:focus-visible{outline:4px solid #fff;outline-offset:6px}
+.live #start,.busy #start{display:none}
+footer{position:absolute;inset:auto 0 0;padding:8vh 5vw 2.5vh;text-align:center;
+ background:linear-gradient(transparent,rgb(0 0 0/.72) 45%)}
+body:not([class]) footer,body[class=""] footer{background:none}
+#state{font-size:max(2.6vmin,17px);color:var(--accent);min-height:4vmin}
+#q{font-size:max(3vmin,18px);opacity:.85;margin:.6vh 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+/* على شاشات LED البكسلات قليلة، فالخط إله حد أدنى، والجواب الطويل بينقص نصه (الصوت بيكمله) */
+#a{font-size:max(3.8vmin,24px);line-height:1.45;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+</style>
+</head>
+<body>
+<video id="avatar" autoplay playsinline></video><canvas id="view"></canvas>
+<header><img id="logo" alt="" hidden><b id="name"></b></header>
+<button id="start">اضغط وابدأ الحديث</button>
+<footer><p id="state" role="status"></p><p id="q"></p><p id="a"></p></footer>
+<script type="module">
+import { createClient, AnamEvent } from "https://esm.sh/@anam-ai/js-sdk@4.29.3";
+
+const IDLE_MS = 40_000;               // بعد 40 ثانية سكوت بتسكر الجلسة حتى ما تندفع دقائق فاضية
+// ====== إزالة الخلفية الخضراء ======
+const KEY = {
+  on: true,          // false إذا بدك خلفية صورة الأفاتار الأصلية تظهر
+  threshold: 0.04,   // أقل = بيشيل أخضر أكثر. إذا الثوب صار شفاف ارفعها
+  sharpen: 0.6,      // زيادة الحدة: 0 = بدون، وفوق 1 بيصير الوجه قاسي
+  softness: 0.06,    // نعومة الحواف
+};
+const $ = id => document.getElementById(id);
+const COMPANY = "ماكرو";
+const GREETING = "حياك الله، أنا عبدالله، مساعدك الذكي. كيف أقدر أخدمك؟";
+const LOGO = "/static/logo.png";      // حط شعارك بهالاسم. إذا مو موجود بيظهر اسم الشركة
+const api = async (path, options = {}) => {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "خطأ بالاتصال");
+  return r;
+};
+
+let client = null, handled = new Set(), turn = 0, idleTimer;
+const state = t => $("state").textContent = t;
+const keepAlive = () => { clearTimeout(idleTimer); if (client) idleTimer = setTimeout(() => stop(), IDLE_MS); };
+
+async function start() {
+  if (client || document.body.className) return;
+  document.body.className = "busy"; state("لحظة من فضلك");
+  try {
+    const { sessionToken } = await (await api(`/anam/session-token?portrait=${innerHeight > innerWidth}`)).json();
+    const c = client = createClient(sessionToken);
+    c.addListener(AnamEvent.SESSION_READY, () => {
+      if (c !== client) return;
+      document.body.className = "live"; state("تفضل، أسمعك"); keepAlive();
+      c.talk(GREETING);
+    });
+    c.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, messages => {
+      const last = messages.at(-1);
+      if (c !== client || last?.role !== "user" || handled.has(last.id) || !last.content.trim()) return;
+      handled.add(last.id); answer(last.content.trim());
+    });
+    c.addListener(AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED, keepAlive);
+    c.addListener(AnamEvent.CONNECTION_CLOSED, () => { if (c === client) stop(false); });
+    await c.streamToVideoElement("avatar");
+  } catch (e) { console.error(e); await stop(); state("تعذر التشغيل، جرّب مرة ثانية"); }
+}
+
+async function answer(question) {
+  const c = client, mine = ++turn, current = () => c === client && mine === turn;
+  $("q").textContent = question; $("a").textContent = ""; state("أفكر"); keepAlive();
+  try {
+    const { answer: text } = await (await api("/ask-text", { method: "POST", body: JSON.stringify({ question }) })).json();
+    if (!current()) return;             // الزائر سأل سؤال جديد، فتجاهل القديم
+    $("a").textContent = text; state("تفضل، أسمعك"); keepAlive();
+    await c.talk(text);
+  } catch (e) {
+    console.error(e);
+    if (current()) state("ما قدرت أجاوب، أعد السؤال لو سمحت");
+  }
+}
+
+async function stop(close = true) {       // بتنمسح المحادثة حتى ما يشوفها الزائر اللي بعده
+  const old = client; client = null; turn++; handled.clear(); clearTimeout(idleTimer);
+  document.body.className = ""; $("q").textContent = $("a").textContent = ""; state("");
+  if (close && old) await old.stopStreaming().catch(console.error);
+}
+
+// بيرسم كل صورة من الفيديو على canvas، والبكسل الأخضر بيصير شفاف
+const video = $("avatar"), view = $("view"), gl = view.getContext("webgl", { premultipliedAlpha: true });
+let pxLocation;
+function setupKeying() {
+  const program = gl.createProgram();
+  for (const [type, code] of [
+    [gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x+1.,1.-p.y)/2.;gl_Position=vec4(p,0.,1.);}"],
+    [gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec3 key;uniform vec2 px;uniform float sharp;
+      float gr(vec3 c){return c.g-max(c.r,c.b);}
+      void main(){vec3 c=texture2D(t,uv).rgb;float a=1.;
+        vec3 l=texture2D(t,uv-vec2(px.x,0.)).rgb,r=texture2D(t,uv+vec2(px.x,0.)).rgb,u=texture2D(t,uv-vec2(0.,px.y)).rgb,d=texture2D(t,uv+vec2(0.,px.y)).rgb;
+        float edge=max(max(gr(l),gr(r)),max(gr(u),gr(d)));                // لا تزيد الحدة على حدود الأخضر
+        float k=key.x>.5?1.-smoothstep(0.,key.y,edge):1.;
+        vec3 sharpAdd=vec3(dot(c-(l+r+u+d)/4.,vec3(.3,.59,.11)))*sharp*k;
+        if(key.x>.5){float other=max(c.r,c.b);a=1.-smoothstep(key.y,key.y+key.z,c.g-other);c.gb=min(c.gb,vec2(c.r+.03));}
+        c=clamp(c+sharpAdd,0.,1.);gl_FragColor=vec4(c*a,a);}`],
+  ]) {
+    const shader = gl.createShader(type); gl.shaderSource(shader, code); gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program); gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(program, "p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.uniform3f(gl.getUniformLocation(program, "key"), KEY.on ? 1 : 0, KEY.threshold, KEY.softness);
+  gl.uniform1f(gl.getUniformLocation(program, "sharp"), KEY.sharpen);
+  pxLocation = gl.getUniformLocation(program, "px");
+}
+function draw() {
+  if (client && video.readyState >= 2 && video.videoWidth) {
+    if (view.width !== video.videoWidth || view.height !== video.videoHeight) {
+      view.width = video.videoWidth; view.height = video.videoHeight; gl.viewport(0, 0, view.width, view.height);
+      gl.uniform2f(pxLocation, 1 / view.width, 1 / view.height); fitAvatar();
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  requestAnimationFrame(draw);
+}
+// إذا الشاشة بكسلاتها أقل من الفيديو (أغلب شاشات LED)، عبّي الشاشة. وإذا أكبر، لا تمطط
+function fitAvatar() {
+  const w = view.clientWidth * devicePixelRatio / view.width, h = view.clientHeight * devicePixelRatio / view.height;
+  view.style.objectFit = Math.max(w, h) <= 1 ? "cover" : "contain";
+}
+addEventListener("resize", fitAvatar);
+setupKeying(); draw();
+
+// اضغط حرف Q وقت ما الأفاتار شغال: بيظهر حجم الفيديو وكم مرة عم يتمطط
+addEventListener("keydown", e => {
+  if (e.code !== "KeyQ" || !video.videoWidth) return;
+  const box = view.getBoundingClientRect(), dpr = devicePixelRatio;
+  const zoom = Math[view.style.objectFit === "cover" ? "max" : "min"](box.width / video.videoWidth, box.height / video.videoHeight) * dpr;
+  state(`الفيديو ${video.videoWidth}×${video.videoHeight}، التكبير ${zoom.toFixed(2)} مرة`);
+});
+
+$("start").onclick = start;
+// شاشة LED ما بتنلمس: أي زر لاسلكي أو ريموت عروض بيشتغل ككيبورد وبيبدأ المحادثة
+addEventListener("keydown", e => {
+  if (e.target !== $("start") && ["Space", "Enter", "PageDown", "ArrowRight"].includes(e.code)) start();
+});
+addEventListener("pagehide", () => stop());
+$("name").textContent = COMPANY;
+$("logo").onload = () => { $("logo").hidden = false; $("name").hidden = true; };
+$("logo").alt = COMPANY; $("logo").src = LOGO;
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import os
 import httpx
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 AVATAR_ID = "780f2cdb-da20-4076-9ca1-e175ace30e05"  # الأفاتار الأخضر الجديد "Abdullah"
 VOICE_ID = "8f30629d-4fc0-11f1-84b0-52bacf74fa75"   # صوت Zain اللي اخترته
