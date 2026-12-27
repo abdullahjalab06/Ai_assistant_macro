@@ -7,7 +7,7 @@
 /* ====== تصميمك: غيّر من هون ====== */
 :root{
   --bg: #0b1020;                                   /* لون الخلفية */
-  --bg-image: none;                                /* أو صورة: url("/static/background.jpg") */
+  --bg-image: url("/static/images/Futuristic\ Blue\ Waves\ Backdrop.png");                                /* أو صورة: url("/static/background.jpg") */
   --text: #ffffff;
   --accent: #e3b85b;                               /* لون الزر وكلمة "أسمعك" */
   --avatar-height: 100vh;                          /* صغّرها مثلاً 80vh: الصورة بتصير أوضح */
@@ -56,7 +56,7 @@ const KEY = {
 };
 const $ = id => document.getElementById(id);
 const COMPANY = "ماكرو";
-const GREETING = "حياك الله، أنا عبدالله، مساعدك الذكي. كيف أقدر أخدمك؟";
+const GREETING = "حياك الله، أنا فهد مساعدك الذكي. كيف أقدر أخدمك؟";
 const LOGO = "/static/logo.png";      // حط شعارك بهالاسم. إذا مو موجود بيظهر اسم الشركة
 const api = async (path, options = {}) => {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
