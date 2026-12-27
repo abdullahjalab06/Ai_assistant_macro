@@ -1,4 +1,5 @@
 import os
+
 import httpx
 from dotenv import load_dotenv
 
@@ -22,7 +23,7 @@ def create_anam_session(portrait=True):
                 "llmId": "CUSTOMER_CLIENT_V1",  # يطفي عقل Anam: الجواب بيجي من بياناتك
                 "languageCode": "ar",
             },
-            "sessionOptions": {"videoWidth": width, "videoHeight": height},
+            "sessionOptions": {"videoWidth": width, "videoHeight": height, "videoQuality": "high"},
         },
         timeout=15,
     )
