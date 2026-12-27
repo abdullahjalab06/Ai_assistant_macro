@@ -1,41 +1,31 @@
-
 import os
 import httpx
 from dotenv import load_dotenv
 
 load_dotenv()
 
+AVATAR_ID = "780f2cdb-da20-4076-9ca1-e175ace30e05"  # الأفاتار الأخضر الجديد "Abdullah"
+VOICE_ID = "8f30629d-4fc0-11f1-84b0-52bacf74fa75"   # صوت Zain اللي اخترته
 
-def create_anam_session():
 
-    api_key = os.getenv("ANAM_API_KEY")
-    persona_id = os.getenv("ANAM_PERSONA_ID")
-
-    if not api_key or not persona_id:
-        raise ValueError("Anam configuration is missing")
-
-    url = "https://api.anam.ai/v1/auth/session-token"
-
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "personaConfig": {
-            "personaId": persona_id
-        }
-    }
-
+def create_anam_session(portrait=True):
+    width, height = (768, 1152) if portrait else (1152, 768)
     response = httpx.post(
-        url,
-        headers=headers,
-        json=payload,
-        timeout=30
+        "https://api.anam.ai/v1/auth/session-token",
+        headers={"Authorization": f"Bearer {os.getenv('ANAM_API_KEY')}"},
+        json={
+            "personaConfig": {
+                "name": "Abdullah",
+                "avatarId": AVATAR_ID,
+                "avatarModel": "cara-4.1-express",
+                "voiceId": VOICE_ID,
+                "llmId": "CUSTOMER_CLIENT_V1",  # يطفي عقل Anam: الجواب بيجي من بياناتك
+                "languageCode": "ar",
+            },
+            "sessionOptions": {"videoWidth": width, "videoHeight": height},
+        },
+        timeout=15,
     )
-
-    response.raise_for_status()
-
-    data = response.json()
-
-    return data["sessionToken"]
+    if response.is_error:
+        raise RuntimeError(f"Anam {response.status_code}: {response.text}")
+    return response.json()["sessionToken"]

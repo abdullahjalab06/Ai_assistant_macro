@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi import Request
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -23,9 +24,9 @@ def home(request: Request):
 )
 
 @app.get("/anam/session-token")
-def get_anam_session_token():
+def get_anam_session_token(portrait: bool = True):
     try:
-        session_token = create_anam_session()
+        session_token = create_anam_session(portrait)
 
         return {
             "sessionToken": session_token
@@ -58,3 +59,13 @@ def ask_question(audio: UploadFile = File(...)):
 
     finally:
         os.remove(temp_audio_path)
+
+
+# جديد: Anam بتحوّل صوت الزائر لنص، وهالرابط بيجاوب عليه من بيانات الشركة
+class TextQuestion(BaseModel):
+    question: str
+
+
+@app.post("/ask-text")
+def ask_text(body: TextQuestion):
+    return {"answer": ask_ai(body.question, 4)}
